@@ -1,50 +1,52 @@
 <?php
 
-namespace App\Http\Controllers\Auth;
+namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validation\Validator;
 
 class LoginController extends Controller
 {
     protected $redirectTo = '/admin/dashboard';
 
-    // public function __construct()
-    // {
-    //     $this->middleware('guest')->except('logout');
-    // }
-
     public function showLoginForm()
     {
+        // Prevent logged-in user from seeing login page
+        if (Auth::check()) {
+            return redirect($this->redirectTo);
+        }
+
         return view('auth.login');
     }
 
     public function login(Request $request)
     {
+        // Validate input
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
+        // Attempt login
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+
             $request->session()->regenerate();
 
-            return redirect()->intended($this->redirectTo);
+            return redirect($this->redirectTo);
         }
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
-        ])->onlyInput('email');
+            'email' => 'Invalid email or password',
+        ])->withInput();
     }
 
     public function logout(Request $request)
     {
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/login');
     }
 }
